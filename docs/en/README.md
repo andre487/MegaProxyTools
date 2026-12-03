@@ -104,7 +104,7 @@ using Windows file permissions.
 Configuration lives in `$XDG_CONFIG_HOME/megaproxy-tools`, defaulting to
 `~/.config/megaproxy-tools`. Empty or relative `XDG_CONFIG_HOME` uses the default.
 
-`config.json` uses the [MegaProxyConfig version 8 contract](https://github.com/andre487/MegaProxyConfig).
+`config.json` uses the [MegaProxyConfig version 9 contract](https://github.com/andre487/MegaProxyConfig).
 It stores profiles with stable IDs and the selection in `activeProfileId`.
 New application directories use mode 0700; JSON is written atomically with mode 0600.
 Treat configuration as secret: it contains credentials.
@@ -129,7 +129,7 @@ proxy487ctl choose proxy.example.com # unique hostname
 usernames or passwords. A hostname shared by multiple profiles is ambiguous; use
 a number or ID instead. Without a saved selection, the first profile is used.
 
-Only [MegaProxy JSON v8](https://github.com/andre487/MegaProxyConfig) is accepted,
+Only [MegaProxy JSON v9](https://github.com/andre487/MegaProxyConfig) is accepted,
 including its schema identifiers `net.megaproxy487.config` and `dev.megaproxy.config`.
 Input must be UTF-8 (an optional BOM is accepted), at most 1 MiB and 1,000 profiles.
 Both manual import and subscription refresh use this same format and validation.
@@ -144,12 +144,11 @@ JSON Schema documents.
 
 MegaProxy JSON imports update matching stable IDs and append new IDs. Existing
 profile order is retained; absent profiles are not removed. The current selection,
-including an implicit first-profile selection, is retained. On the first import,
+including a null selection, is retained. On the first import,
 `activeProfileId` is used if compatible. Import never starts a command or connects.
 
-An omitted password retains a saved password only when type, normalized host, port
-and username are unchanged. An explicit empty password clears it. A changed recipient
-never inherits the previous password. Incomplete authenticated SOCKS5 profiles may be
+Omitted proxy usernames and passwords clear saved credentials, as do empty values.
+Omitted profile metadata retains its existing value. Incomplete SOCKS5 profiles may be
 stored, but execution requires both credentials or neither. Duplicate IDs, missing
 active references and invalid known fields reject the import. Invalid imports leave
 existing JSON unchanged; unsupported profiles are skipped with a warning. Optional
@@ -330,3 +329,6 @@ shell commands are not interpreted. Existing environment variables take preceden
 proxy URLs always come from the selected profile. Invalid entries fail before execution.
 This file is not portable JSON and is not imported or loaded by `noproxy487`.
 Keep it private with `chmod 600`.
+
+`proxy487ctl refresh` performs a manual subscription refresh even while paused.
+`proxy487ctl sync-status` shows local timestamps, successful source index and error status.

@@ -1,4 +1,4 @@
-"""MegaProxy v8 storage, import and merge; Python standard library only."""
+"""MegaProxy v9 storage, import and merge; Python standard library only."""
 
 import ipaddress
 import json
@@ -13,7 +13,7 @@ SCHEMA_ID = "net.megaproxy487.config"
 LIMIT = 1024 * 1024
 SCHEMA = json.loads(
     (
-        pathlib.Path(__file__).parent.parent / "config-schema/megaproxy-v8.schema.json"
+        pathlib.Path(__file__).parent.parent / "config-schema/megaproxy-v9.schema.json"
     ).read_text()
 )
 
@@ -26,7 +26,18 @@ def validate(value, rule=SCHEMA):
     """Evaluate the validation keywords used by our pinned schema, not arbitrary schemas."""
 
     if "$ref" in rule:
-        validate(value, SCHEMA["$defs"][rule["$ref"].split("/")[-1]])
+        target = SCHEMA
+        for part in rule["$ref"].split("/")[1:]:
+            target = target[part]
+        validate(value, target)
+
+    if "not" in rule:
+        try:
+            validate(value, rule["not"])
+        except ValueError:
+            pass
+        else:
+            raise ValueError("Invalid configuration field")
 
     if "anyOf" in rule:
         for option in rule["anyOf"]:
@@ -164,7 +175,7 @@ def atomic_write(path, document):
 
 def empty_config():
     # An empty installation has no config.json until a nonempty import is available.
-    return {"schema": SCHEMA_ID, "version": 8, "profiles": [], "activeProfileId": None}
+    return {"schema": SCHEMA_ID, "version": 9, "profiles": [], "activeProfileId": None}
 
 
 def normalized_host(value):
@@ -297,6 +308,9 @@ def project(root):
     if active is not None and active not in ids:
         raise ValueError("Selected profile ID is absent from configuration")
 
+    if any(i not in ids for i in root.get("failover", {}).get("profileIds", [])):
+        raise ValueError("Failover profile ID is absent from configuration")
+
     result = empty_config()
     ignored = bool(
         set(root)
@@ -383,16 +397,16 @@ def parse_import(text: str) -> dict:
     try:
         data = json.loads(text.lstrip("\ufeff"))
     except (ValueError, RecursionError):
-        raise ValueError("Expected a MegaProxy JSON v8 configuration") from None
+        raise ValueError("Expected a MegaProxy JSON v9 configuration") from None
 
     match data:
         case {
             "schema": "net.megaproxy487.config" | "dev.megaproxy.config",
-            "version": 8,
+            "version": 9,
         }:
             return project(data)
         case _:
-            raise ValueError("Expected a MegaProxy JSON v8 configuration")
+            raise ValueError("Expected a MegaProxy JSON v9 configuration")
 
 
 def load_config(folder: pathlib.Path, missing_ok: bool = False) -> dict:
@@ -412,23 +426,14 @@ def merge(current, incoming):
     for entry in incoming["profiles"]:
         old = profiles.get(entry["id"])
 
-        if old and "password" not in entry["proxy"]:
-            previous, new = old["proxy"], entry["proxy"]
-
-            if (
-                all(
-                    previous.get(k, "") == new.get(k, "")
-                    for k in ("type", "host", "port", "username")
-                )
-                and "password" in previous
-            ):
-                entry = {**entry, "proxy": {**new, "password": previous["password"]}}
+        if old:
+            entry = {**old, **entry, "proxy": entry["proxy"]}
 
         profiles[entry["id"]] = entry
 
     result["profiles"] = list(profiles.values())
     result["activeProfileId"] = (
-        active_profile(current)["id"]
+        current.get("activeProfileId")
         if current["profiles"]
         else incoming.get("activeProfileId")
     )
@@ -449,6 +454,16 @@ def merge(current, incoming):
             and new.get("username", "") == previous.get("username", "")
         ):
             new = {**new, "password": previous["password"]}
+
+        if new is not None and previous:
+            new = {
+                **{
+                    key: previous[key]
+                    for key in ("intervalMinutes", "enabled", "fallbackUrls")
+                    if key in previous
+                },
+                **new,
+            }
 
         result["subscription"] = new
 

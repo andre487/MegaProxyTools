@@ -26,11 +26,12 @@ Run the same install command to update; configuration is retained.
 For a live Git checkout, use `./install.sh --git` or `INSTALL_FROM_GIT=1 ./install.sh`.
 With a piped installer, `bash -s -- --git` clones into `~/.local/src/MegaProxyTools`
 and links the commands from there. `PREFIX` changes the installation root.
-Add `~/.local/bin` to PATH if needed. Settings use MegaProxyConfig v8 in
+Add `~/.local/bin` to PATH if needed. Settings use MegaProxyConfig v9 in
 `~/.config/megaproxy-tools/config.json` (respects `XDG_CONFIG_HOME`).
-Import accepts only MegaProxy JSON v8; use `proxy487ctl import -` for stdin.
+Import accepts only MegaProxy JSON v9; use `proxy487ctl import -` for stdin.
 HTTPS and SOCKS5 are supported; incompatible protocols/settings produce a notice.
-Stable IDs are merged, existing selection and eligible omitted passwords are retained.
+Stable IDs are merged, existing selection and omitted non-credential options are retained.
+Omitted proxy credentials are cleared.
 A root `subscription` in imported JSON enables startup refresh, at most once per hour.
 Use `proxy487 --no-config-sync COMMAND` or `proxy487ctl --no-config-sync list` to skip it.
 Refresh logs go to stderr before command execution; failures retain saved settings.
@@ -122,3 +123,6 @@ Windows, Linux and macOS.
 ## License
 
 See [LICENSE](LICENSE). Icon from [MegaProxyServer](https://github.com/andre487/MegaProxyServer).
+
+`proxy487ctl refresh` performs a manual subscription refresh even while paused.
+`proxy487ctl sync-status` shows local timestamps, successful source index and error status.

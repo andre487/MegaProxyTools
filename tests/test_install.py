@@ -124,7 +124,7 @@ shutil.copyfile(os.environ['TEST_ARCHIVE'], sys.argv[sys.argv.index('-o') + 1])
                             input=json.dumps(
                                 {
                                     "schema": "net.megaproxy487.config",
-                                    "version": 8,
+                                    "version": 9,
                                     "profiles": [
                                         {
                                             "id": "example",

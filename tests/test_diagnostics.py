@@ -252,7 +252,7 @@ class Diagnostics(unittest.TestCase):
                 folder / "config.json",
                 {
                     "schema": megaproxy.config.SCHEMA_ID,
-                    "version": 8,
+                    "version": 9,
                     "profiles": [self.profile],
                 },
             )

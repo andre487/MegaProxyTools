@@ -1,9 +1,8 @@
 {
   "repository": "https://github.com/andre487/MegaProxyConfig",
-  "commit": "9a2ec5d45f2e51a39717df3e82aa00dc952960d9",
+  "commit": "faa146a03b004287ebd39ea2e6a51a9ea235e080",
   "files": {
-    "megaproxy-v8.schema.json": "f28b38b979a6df0432054c8fe2a477decaa1d3473c10d59d2c15aa357b32ec2e",
-    "android-v8.schema.json": "d1bd1c9c7a008829a37a7be1c5ba81ae19bafa5e047cffb505154acb2346b966",
+    "megaproxy-v9.schema.json": "dd2b547c00f4e8fd492c25898717c5b6740d656a1986e15662ef366571e3caba",
     "LICENSE": "6c13885cba42ec32ee2f3720283ee61256643bd4a12fa736b4b6d9823e6e4ccc"
   }
 }
