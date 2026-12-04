@@ -121,7 +121,7 @@ class WindowsInstallation(unittest.TestCase):
             base = Path(temporary).resolve()
             source = base / "source пробел %PATH% ! (checkout)"
             prefix = base / "installed tools"
-            for name in ("bin", "lib"):
+            for name in ("bin", "lib", "win"):
                 shutil.copytree(ROOT / name, source / name)
             sp.run(["git", "init", str(source)], check=True, capture_output=True)
             env = dict(os.environ, XDG_CONFIG_HOME=str(base / "config"))
@@ -216,46 +216,6 @@ class WindowsInstallation(unittest.TestCase):
         ):
             installer.update_user_path(target)
             write.assert_not_called()
-
-    def test_cmd_bootstrap_passes_arguments_and_exit_status(self):
-        with tempfile.TemporaryDirectory() as temporary:
-            source = Path(temporary) / "bootstrap with spaces"
-            (source / "win").mkdir(parents=True)
-            shutil.copy2(ROOT / "install.cmd", source / "install.cmd")
-            (source / "win/install.py").write_text(
-                "import json,os,sys; "
-                "print(json.dumps([sys.argv[1:], os.environ['megaproxy_python']])); "
-                "sys.exit(7)",
-                encoding="utf-8",
-            )
-            env = dict(os.environ)
-            env["PATH"] = str(Path(sys.executable).parent) + os.pathsep + env["PATH"]
-            result = sp.run(
-                [
-                    os.environ["COMSPEC"],
-                    "/d",
-                    "/c",
-                    str(source / "install.cmd"),
-                    "--git",
-                ],
-                env=env,
-                capture_output=True,
-                text=True,
-            )
-            self.assertEqual(result.returncode, 7, result.stderr)
-            self.assertEqual(json.loads(result.stdout), [["--git"], "python"])
-
-            env["PATH"] = str(Path(os.environ["SystemRoot"]) / "System32")
-            result = sp.run(
-                [os.environ["COMSPEC"], "/d", "/c", str(source / "install.cmd")],
-                env=env,
-                capture_output=True,
-                text=True,
-            )
-            self.assertEqual(result.returncode, 1, result.stderr)
-            self.assertIn(
-                "winget install --id Python.Python.3.14 --exact", result.stdout
-            )
 
 
 if __name__ == "__main__":

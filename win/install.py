@@ -50,6 +50,8 @@ def install(source, prefix, git=False, python_command="python"):
             dirs_exist_ok=True,
             ignore=shutil.ignore_patterns("__pycache__", "*.pyc"),
         )
+        (prefix / "win").mkdir(parents=True, exist_ok=True)
+        shutil.copy2(source / "win/remote_install.py", prefix / "win/remote_install.py")
 
     scripts = source if git else prefix
     target = prefix / "bin"
@@ -136,6 +138,8 @@ def main():
     args = parser.parse_args()
     if os.name != "nt":
         parser.error("Use install.sh on POSIX")
+    if sys.version_info < (3, 10):
+        parser.exit(1, "Python 3.10+ is required\n")
     prefix = Path(
         os.environ.get("PREFIX") or Path(os.environ["LOCALAPPDATA"]) / "MegaProxyTools"
     )

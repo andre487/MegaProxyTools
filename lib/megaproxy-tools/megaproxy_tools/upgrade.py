@@ -3,6 +3,7 @@
 import json
 import os
 import pathlib
+import runpy
 import subprocess as sp
 import tempfile
 import urllib.parse
@@ -18,7 +19,7 @@ def run(command):
     marker = prefix / "megaproxy-tools-install.json"
     if not marker.is_file():
         source = script.resolve().parent.parent
-        if (source / "install.sh").is_file() and (source / "win/install.ps1").is_file():
+        if (source / "install.sh").is_file() and (source / "win/install.py").is_file():
             print("Source checkout: upgrade skipped; update the working copy manually.")
             return 0
         raise ValueError("Installation metadata missing; run the installer again")
@@ -44,7 +45,13 @@ def run(command):
         print("Source checkout: upgrade skipped; update the working copy manually.")
         return 0
 
-    relative = "win/install.ps1" if os.name == "nt" else "install.sh"
+    if os.name == "nt":
+        installer = runpy.run_path(
+            str(script.resolve().parent.parent / "win/remote_install.py")
+        )
+        return installer["run"](prefix, settings["ref"], settings["mode"] == "git", env)
+
+    relative = "install.sh"
     ref = urllib.parse.quote(settings["ref"], safe="")
     url = f"https://raw.githubusercontent.com/andre487/MegaProxyTools/{ref}/{relative}"
     with tempfile.TemporaryDirectory(prefix="megaproxy-upgrade-") as temporary:
@@ -53,9 +60,4 @@ def run(command):
             installer.write_bytes(response.read(1024 * 1024 + 1))
         if installer.stat().st_size > 1024 * 1024:
             raise ValueError("Installer exceeds 1 MiB")
-        args = (
-            ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File"]
-            if os.name == "nt"
-            else ["bash"]
-        )
-        return sp.run([*args, str(installer)], env=env, check=False).returncode
+        return sp.run(["bash", str(installer)], env=env, check=False).returncode

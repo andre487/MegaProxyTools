@@ -48,45 +48,48 @@ and the runtime compatibility notes in the documentation.
 
 ## Windows installation
 
-Install or update from PowerShell (Windows PowerShell 5.1 or newer):
+First install **Python 3.10+** following the [official Python installation guide for Windows](https://docs.python.org/3/using/windows.html). Reopen your terminal and check `python --version`.
+
+In PowerShell, download and execute the installer through Python:
 
 ```powershell
-irm https://raw.githubusercontent.com/andre487/MegaProxyTools/main/win/install.ps1 | iex
+$url = 'https://raw.githubusercontent.com/andre487/MegaProxyTools/main/win/remote_install.py'
+irm $url | python -
+# For a persistent Git checkout (requires Git):
+irm $url | python - --git
 ```
 
-The loader downloads a source archive, runs `install.cmd`, then removes its
-temporary files. Repeating the command updates the tools and preserves settings.
-For a persistent Git checkout instead of copied files:
+Alternatively, download the Python installer, then run it from cmd or PowerShell:
 
-```powershell
-$env:INSTALL_FROM_GIT = '1'
-irm https://raw.githubusercontent.com/andre487/MegaProxyTools/main/win/install.ps1 | iex
-Remove-Item Env:INSTALL_FROM_GIT
+```console
+curl.exe -fL https://raw.githubusercontent.com/andre487/MegaProxyTools/main/win/remote_install.py -o megaproxy-install.py
+python megaproxy-install.py
 ```
 
-Git mode clones into `PREFIX\src\MegaProxyTools`, creates command wrappers pointing
-there, and updates through fast-forward on repeated installation. Local changes,
-diverged history or an unrelated checkout stop the update. `MEGAPROXY_TOOLS_REF`
-selects the branch, tag or commit (default `main`). Use the same ref in the loader
-URL when you need a different loader version.
+Run the Python installer with `--git` for a persistent Git checkout (Git must be installed):
 
-Alternatively, download and extract the repository, or clone it, then run locally:
-
-```powershell
-.\install.cmd
-# Run commands directly from the current Git checkout instead of copying:
-.\install.cmd --git
+```console
+python megaproxy-install.py --git
 ```
 
-The installer checks Python 3.10+ (`python`, then `py -3`); if missing, it prints a
-winget installation command. `--git` also requires Git and prints installation
-instructions if it is missing. Local `install.cmd --git` does not fetch or change
-the checkout.
-Commands are installed into `%LOCALAPPDATA%\MegaProxyTools\bin` and added to the
-user PATH. Reopen your terminal afterward. Set `PREFIX` to change the installation
-root. Generated `.cmd` files resolve Python through PATH; PowerShell execution
-policy changes and administrator privileges are not required. Keep the checkout
-at the same path when using `--git`. Re-run the installer to update or change modes.
+The default root is `%LOCALAPPDATA%\MegaProxyTools`; `PREFIX` overrides it.
+Copy mode downloads a ZIP and runs its `win/install.py` using the current Python.
+Git mode clones into `PREFIX\src\MegaProxyTools`; repeated runs update through
+fast-forward and reject dirty or unrelated checkouts. `MEGAPROXY_TOOLS_REF` selects
+a branch, tag or commit (default `main`). Use the same ref in the download URL if
+you also need that version of the bootstrap itself.
+
+Commands are generated as `.cmd` wrappers that resolve Python through PATH. The
+installer updates the user PATH without administrator privileges; reopen the
+terminal afterward. Neither installation nor `proxy487ctl upgrade` invokes
+PowerShell or changes its execution policy. Upgrade preserves configuration and
+repeats the recorded installation mode using Python.
+
+For a local checkout, run `python win/install.py` or `python win/install.py --git`.
+Local Git installation does not fetch or change the checkout. Keep the checkout at
+the same path while using it. Downloaded ZIPs have path and size validation; no
+package signature is currently verified. For uninstalling, remove the installation
+directory and its user PATH entry. Configuration remains separate.
 
 ## Diagnostics
 

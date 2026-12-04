@@ -1,3 +1,5 @@
+import contextlib
+import io
 import os
 import shutil
 import subprocess as sp
@@ -6,11 +8,15 @@ import tempfile
 import unittest
 import zipfile
 from pathlib import Path
+from unittest import mock
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "win"))
+import remote_install
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
-@unittest.skipUnless(os.name == "nt", "PowerShell bootstrap")
+@unittest.skipUnless(os.name == "nt", "Windows Python bootstrap")
 class WindowsBootstrap(unittest.TestCase):
     def setUp(self):
         temporary = tempfile.TemporaryDirectory()
@@ -23,7 +29,6 @@ class WindowsBootstrap(unittest.TestCase):
                 self.source / name,
                 ignore=shutil.ignore_patterns("__pycache__"),
             )
-        shutil.copy2(ROOT / "install.cmd", self.source / "install.cmd")
         # Run the real installer but prevent changes to the user's registry.
         installer = self.source / "win/install.py"
         installer.write_text(
@@ -44,7 +49,6 @@ class WindowsBootstrap(unittest.TestCase):
             MEGAPROXY_TOOLS_REF="main",
             TEMP=str(self.temp),
             TMP=str(self.temp),
-            TEST_LOADER=str(ROOT / "win/install.ps1"),
             TEST_ARCHIVE=str(self.archive),
             TEST_DOWNLOAD_LOG=str(self.base / "download.log"),
             PYTHONUTF8="1",
@@ -68,39 +72,26 @@ class WindowsBootstrap(unittest.TestCase):
                     )
 
     def run_loader(self):
-        result = sp.run(
-            [
-                "powershell.exe",
-                "-NoProfile",
-                "-NonInteractive",
-                "-ExecutionPolicy",
-                "Restricted",
-                "-Command",
-                r"""
-function Invoke-WebRequest {
-    param([switch]$UseBasicParsing, [string]$Uri, [string]$OutFile)
-    if ($env:TEST_DOWNLOAD_FAIL -eq '1') { throw 'Simulated download failure' }
-    [IO.File]::WriteAllText($env:TEST_DOWNLOAD_LOG, $Uri)
-    Copy-Item -LiteralPath $env:TEST_ARCHIVE -Destination $OutFile
-}
-function Expand-Archive { throw 'Archive script module is unavailable under Restricted' }
-try {
-    [IO.File]::ReadAllText($env:TEST_LOADER) | Invoke-Expression
-    exit 0
-} catch {
-    [Console]::Error.WriteLine($_.Exception.Message)
-    exit 1
-}
-""",
-            ],
-            env=self.env,
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            timeout=45,
-        )
-        self.assertFalse(list(self.temp.glob("megaproxy-*")), result.stderr)
-        return result
+        def download(url, path):
+            if self.env.get("TEST_DOWNLOAD_FAIL") == "1":
+                raise OSError("Simulated download failure")
+            (self.base / "download.log").write_text(url)
+            shutil.copyfile(self.archive, path)
+
+        output = io.StringIO()
+        try:
+            with (
+                mock.patch.object(remote_install, "download", side_effect=download),
+                contextlib.redirect_stdout(output),
+            ):
+                result = remote_install.run(
+                    self.prefix, "main", self.env["INSTALL_FROM_GIT"] == "1", self.env
+                )
+            return sp.CompletedProcess(
+                [], result, output.getvalue(), "Installation failed" if result else ""
+            )
+        except (OSError, ValueError) as error:
+            return sp.CompletedProcess([], 1, output.getvalue(), str(error))
 
     def test_archive_install_update_and_download_cleanup(self):
         for marker in ("first", "updated"):
@@ -124,10 +115,34 @@ try {
             (self.prefix / "lib/megaproxy-tools/revision.txt").read_text(), "updated"
         )
 
+    def test_standalone_python_installer(self):
+        self.pack()
+        standalone = self.base / "install.py"
+        shutil.copy2(remote_install.__file__, standalone)
+        hook = self.base / "download hook"
+        hook.mkdir()
+        (hook / "sitecustomize.py").write_text(
+            "import io,pathlib,urllib.request\n"
+            f"archive=pathlib.Path({str(self.archive)!r})\n"
+            "urllib.request.urlopen=lambda url,**kw: io.BytesIO(archive.read_bytes())\n",
+            encoding="utf-8",
+        )
+        env = dict(self.env, PYTHONPATH=str(hook))
+        result = sp.run(
+            [sys.executable, str(standalone)],
+            env=env,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            timeout=20,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertTrue((self.prefix / "bin/proxy487.cmd").is_file())
+
     def test_invalid_archive_and_failed_installer_are_reported(self):
         self.archive.write_text("not a zip file")
         self.assertNotEqual(self.run_loader().returncode, 0)
-        (self.source / "install.cmd").write_text("@exit /b 7\n")
+        (self.source / "win/install.py").write_text("raise SystemExit(7)\n")
         self.pack()
         result = self.run_loader()
         self.assertNotEqual(result.returncode, 0)

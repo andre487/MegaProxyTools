@@ -55,51 +55,48 @@ fast-forward. Локальные изменения или чужой катал
 
 ### Windows
 
-Установка или обновление из Windows PowerShell 5.1+ или PowerShell 7:
+Предварительно установите **Python 3.10+** по [официальной инструкции для Windows](https://docs.python.org/3/using/windows.html). Переоткройте терминал и проверьте `python --version`.
+
+В PowerShell скачайте и выполните установщик через Python:
 
 ```powershell
-irm https://raw.githubusercontent.com/andre487/MegaProxyTools/main/win/install.ps1 | iex
+$url = 'https://raw.githubusercontent.com/andre487/MegaProxyTools/main/win/remote_install.py'
+irm $url | python -
+# Для постоянного Git checkout (нужен Git):
+irm $url | python - --git
 ```
 
-Загрузчик скачивает архив, вызывает `install.cmd` и удаляет временные файлы.
-Повторный запуск обновляет инструменты, сохраняя настройки. Для постоянного Git checkout:
+Также можно скачать Python-установщик и запустить его из cmd или PowerShell:
 
-```powershell
-$env:INSTALL_FROM_GIT = '1'
-irm https://raw.githubusercontent.com/andre487/MegaProxyTools/main/win/install.ps1 | iex
-Remove-Item Env:INSTALL_FROM_GIT
+```console
+curl.exe -fL https://raw.githubusercontent.com/andre487/MegaProxyTools/main/win/remote_install.py -o megaproxy-install.py
+python megaproxy-install.py
 ```
 
-Этот режим клонирует проект в `PREFIX\src\MegaProxyTools` и создаёт обёртки на него.
-Повторный запуск получает `MEGAPROXY_TOOLS_REF` (по умолчанию `main`) и обновляет
-checkout только через fast-forward. Локальные изменения, чужой checkout или
-расхождение истории останавливают обновление. `MEGAPROXY_TOOLS_REF` также выбирает
-версию обычного архива; для другой версии самого загрузчика укажите тот же ref в URL.
+Для постоянного Git checkout нужен установленный Git:
 
-Скачайте и распакуйте полный репозиторий или клонируйте его. В PowerShell или cmd:
-
-```powershell
-.\install.cmd
-# Запуск прямо из текущего Git checkout вместо копирования:
-.\install.cmd --git
+```console
+python megaproxy-install.py --git
 ```
 
-Нужен Python 3.10+. Установщик проверяет `python`, затем `py -3`; если подходящего
-Python нет, выводит команду установки через winget. Для `--git` также проверяется
-Git и выводится команда установки при его отсутствии. Текущий checkout не обновляется
-и не переключается. Обычный режим копирует скрипты и библиотеку, а `--git` создаёт
-обёртки с путями в checkout: изменения сразу действуют. В этом режиме не перемещайте
-и не удаляйте checkout.
+По умолчанию установка идёт в `%LOCALAPPDATA%\MegaProxyTools`; `PREFIX` задаёт
+другой каталог. Обычный режим скачивает ZIP и запускает его `win/install.py` текущим
+Python. Git-режим клонирует проект в `PREFIX\src\MegaProxyTools`; повторный запуск
+обновляет его только через fast-forward и останавливается при локальных изменениях
+или чужом checkout. `MEGAPROXY_TOOLS_REF` выбирает ветку, тег или коммит (по умолчанию
+`main`). Для другой версии самого загрузчика укажите тот же ref в URL скачивания.
 
-По умолчанию установка идёт в `%LOCALAPPDATA%\MegaProxyTools`; переменная `PREFIX`
-задаёт другой каталог. Установщик добавляет `bin` в пользовательский PATH без прав
-администратора. После установки заново откройте терминал. Обёртки `.cmd` находят
-Python через PATH; менять политику выполнения PowerShell не нужно.
-Для обновления или переключения режима повторите установку: настройки сохраняются.
-Для удаления удалите каталог установки и его запись в пользовательском PATH.
-В PowerShell используйте `curl.exe`, чтобы не вызывать алиас Windows PowerShell.
-Права POSIX вроде 0600 не задают Windows ACL: доступ к конфигу ограничивается
-средствами Windows.
+Установщик создаёт `.cmd`-обёртки команд с поиском Python через PATH и добавляет
+`bin` в пользовательский PATH без прав администратора. После установки переоткройте
+терминал. Установка и `proxy487ctl upgrade` работают через Python, без запуска
+PowerShell и изменения его политики выполнения. Обновление сохраняет конфигурацию
+и повторяет записанный способ установки.
+
+Из локального checkout: `python win/install.py` или `python win/install.py --git`.
+Локальный Git-режим не обновляет checkout; не перемещайте его после установки.
+Проверяются пути и размер ZIP, но подпись пакета сейчас не проверяется.
+Для удаления удалите каталог установки и запись в пользовательском PATH;
+конфигурация хранится отдельно.
 
 ## Конфигурация
 

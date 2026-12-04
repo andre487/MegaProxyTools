@@ -54,50 +54,48 @@ You can also run `./bin/proxy487` and `./bin/proxy487ctl` from the complete chec
 
 ### Windows
 
-Install or update from Windows PowerShell 5.1+ or PowerShell 7:
+First install **Python 3.10+** following the [official Python installation guide for Windows](https://docs.python.org/3/using/windows.html). Reopen your terminal and check `python --version`.
+
+In PowerShell, download and execute the installer through Python:
 
 ```powershell
-irm https://raw.githubusercontent.com/andre487/MegaProxyTools/main/win/install.ps1 | iex
+$url = 'https://raw.githubusercontent.com/andre487/MegaProxyTools/main/win/remote_install.py'
+irm $url | python -
+# For a persistent Git checkout (requires Git):
+irm $url | python - --git
 ```
 
-The loader downloads an archive, runs `install.cmd` and removes temporary files.
-Repeat the command to update; settings are retained. For a persistent Git checkout:
+Alternatively, download the Python installer, then run it from cmd or PowerShell:
 
-```powershell
-$env:INSTALL_FROM_GIT = '1'
-irm https://raw.githubusercontent.com/andre487/MegaProxyTools/main/win/install.ps1 | iex
-Remove-Item Env:INSTALL_FROM_GIT
+```console
+curl.exe -fL https://raw.githubusercontent.com/andre487/MegaProxyTools/main/win/remote_install.py -o megaproxy-install.py
+python megaproxy-install.py
 ```
 
-This clones into `PREFIX\src\MegaProxyTools` and generates wrappers pointing there.
-Repeated installation fetches `MEGAPROXY_TOOLS_REF` (default `main`) and updates
-through fast-forward. Dirty, unrelated or diverged checkouts stop the update.
-`MEGAPROXY_TOOLS_REF` also selects the ordinary archive version; use the same ref
-in the loader URL when selecting a different version of the loader itself.
+Run the Python installer with `--git` for a persistent Git checkout (Git must be installed):
 
-Download and extract the complete repository, or clone it. From PowerShell or cmd:
-
-```powershell
-.\install.cmd
-# Optional: run directly from the current Git checkout
-.\install.cmd --git
+```console
+python megaproxy-install.py --git
 ```
 
-Python 3.10+ is required. The installer checks `python`, then `py -3`, and prints a
-winget installation command if neither works. `--git` checks Git too; it does not
-fetch or change the checkout. Ordinary installation copies the runtime and scripts;
-`--git` generates wrappers pointing to this checkout, so local edits apply immediately.
-Keep the checkout at the same path while using that mode.
+The default root is `%LOCALAPPDATA%\MegaProxyTools`; `PREFIX` overrides it.
+Copy mode downloads a ZIP and runs its `win/install.py` using the current Python.
+Git mode clones into `PREFIX\src\MegaProxyTools`; repeated runs update through
+fast-forward and reject dirty or unrelated checkouts. `MEGAPROXY_TOOLS_REF` selects
+a branch, tag or commit (default `main`). Use the same ref in the download URL if
+you also need that version of the bootstrap itself.
 
-The default root is `%LOCALAPPDATA%\MegaProxyTools`; set `PREFIX` to override it.
-The installer adds its `bin` directory to the user PATH without administrator rights.
-Reopen your terminal afterward. Python is resolved through PATH when each `.cmd`
-command runs. PowerShell execution policy changes are not required.
-Repeat installation to update or switch modes; configuration is preserved.
-To uninstall, remove the installation directory and its user PATH entry.
-Use `curl.exe` in PowerShell to avoid the Windows PowerShell `curl` alias.
-POSIX permission modes such as 0600 are not Windows ACLs; keep configuration private
-using Windows file permissions.
+Commands are generated as `.cmd` wrappers that resolve Python through PATH. The
+installer updates the user PATH without administrator privileges; reopen the
+terminal afterward. Neither installation nor `proxy487ctl upgrade` invokes
+PowerShell or changes its execution policy. Upgrade preserves configuration and
+repeats the recorded installation mode using Python.
+
+For a local checkout, run `python win/install.py` or `python win/install.py --git`.
+Local Git installation does not fetch or change the checkout. Keep the checkout at
+the same path while using it. Downloaded ZIPs have path and size validation; no
+package signature is currently verified. For uninstalling, remove the installation
+directory and its user PATH entry. Configuration remains separate.
 
 ## Configuration location
 
