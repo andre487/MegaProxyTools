@@ -56,7 +56,7 @@ class Upgrade(unittest.TestCase):
                     self.assertEqual(upgrade.run(prefix / "bin/proxy487ctl"), 7)
                     if os.name == "nt":
                         load_windows.assert_called_once_with(
-                            str(prefix / "win/remote_install.py")
+                            str(prefix.resolve() / "win/remote_install.py")
                         )
                         windows.assert_called_once()
                         self.assertEqual(
