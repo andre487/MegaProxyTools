@@ -131,7 +131,7 @@ proxy487ctl choose proxy.example.com # уникальный hostname
 и пароли. Если hostname совпадает у нескольких профилей, выбирайте по номеру или ID.
 Без сохранённого выбора используется первый профиль.
 
-Принимается только [MegaProxy JSON v9](https://github.com/andre487/MegaProxyConfig)
+Принимается [MegaProxy JSON v8 и v9](https://github.com/andre487/MegaProxyConfig)
 с идентификатором схемы `net.megaproxy487.config` или `dev.megaproxy.config`.
 Кодировка — UTF-8, допустим BOM. Лимит — 1 МиБ и 1000 профилей. Ручной импорт и
 обновление подписки используют одинаковые формат и проверку. Другие структуры JSON,

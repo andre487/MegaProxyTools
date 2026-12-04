@@ -28,7 +28,8 @@ With a piped installer, `bash -s -- --git` clones into `~/.local/src/MegaProxyTo
 and links the commands from there. `PREFIX` changes the installation root.
 Add `~/.local/bin` to PATH if needed. Settings use MegaProxyConfig v9 in
 `~/.config/megaproxy-tools/config.json` (respects `XDG_CONFIG_HOME`).
-Import accepts only MegaProxy JSON v9; use `proxy487ctl import -` for stdin.
+Import accepts MegaProxy JSON v8 and v9; use `proxy487ctl import -` for stdin.
+Saved v8 configurations are validated and atomically migrated to v9 on first load.
 HTTPS and SOCKS5 are supported; incompatible protocols/settings produce a notice.
 Stable IDs are merged, existing selection and omitted non-credential options are retained.
 Omitted proxy credentials are cleared.

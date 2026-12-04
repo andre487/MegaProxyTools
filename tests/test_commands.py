@@ -443,7 +443,7 @@ class Commands(unittest.TestCase):
             "socks5h://u%3Aname:p%2Bss@[2001:db8::1]:1080",
         )
 
-        for version in range(1, 9):
+        for version in range(1, 8):
             document["version"] = version
             self.assertNotEqual(self.import_text(document).returncode, 0)
 

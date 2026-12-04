@@ -397,26 +397,31 @@ def parse_import(text: str) -> dict:
     try:
         data = json.loads(text.lstrip("\ufeff"))
     except (ValueError, RecursionError):
-        raise ValueError("Expected a MegaProxy JSON v9 configuration") from None
+        raise ValueError("Expected a MegaProxy JSON v8 or v9 configuration") from None
 
     match data:
         case {
             "schema": "net.megaproxy487.config" | "dev.megaproxy.config",
-            "version": 9,
+            "version": 8 | 9,
         }:
-            return project(data)
+            return project({**data, "version": 9})
         case _:
-            raise ValueError("Expected a MegaProxy JSON v9 configuration")
+            raise ValueError("Expected a MegaProxy JSON v8 or v9 configuration")
 
 
 def load_config(folder: pathlib.Path, missing_ok: bool = False) -> dict:
     try:
-        return parse_import(read_text(folder / "config.json"))
+        text = read_text(folder / "config.json")
     except FileNotFoundError:
         if missing_ok:
             return empty_config()
 
         raise ValueError("No configuration; use proxy487ctl import FILE") from None
+
+    config = parse_import(text)
+    if json.loads(text.lstrip("\ufeff"))["version"] == 8:
+        atomic_write(folder / "config.json", config)
+    return config
 
 
 def merge(current, incoming):
