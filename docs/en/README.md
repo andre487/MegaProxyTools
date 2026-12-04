@@ -129,7 +129,7 @@ proxy487ctl choose proxy.example.com # unique hostname
 usernames or passwords. A hostname shared by multiple profiles is ambiguous; use
 a number or ID instead. Without a saved selection, the first profile is used.
 
-Only [MegaProxy JSON v9](https://github.com/andre487/MegaProxyConfig) is accepted,
+[MegaProxy JSON v8 and v9](https://github.com/andre487/MegaProxyConfig) are accepted,
 including its schema identifiers `net.megaproxy487.config` and `dev.megaproxy.config`.
 Input must be UTF-8 (an optional BOM is accepted), at most 1 MiB and 1,000 profiles.
 Both manual import and subscription refresh use this same format and validation.
