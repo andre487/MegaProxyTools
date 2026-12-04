@@ -21,6 +21,8 @@ def main() -> int | None:
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("init", help="initialize the configuration directory")
     commands.add_parser("list", help="list profiles without credentials")
+    commands.add_parser("refresh", help="refresh subscription now, even while paused")
+    commands.add_parser("sync-status", help="show local subscription refresh status")
     choose = commands.add_parser(
         "choose", help="select a profile, interactively if omitted"
     )
@@ -59,6 +61,27 @@ def main() -> int | None:
 
     if args.command == "init":
         return megaproxy.cli.initialize(no_sync)
+
+    if args.command in ("refresh", "sync-status"):
+        with megaproxy.sync.config_lock(folder):
+            config = megaproxy.config.load_config(folder)
+            if args.command == "refresh":
+                megaproxy.sync.sync_config(folder, config, force=True)
+            state = megaproxy.sync.load_state(folder, config)
+            print(
+                json.dumps(
+                    {
+                        key: state.get(key)
+                        for key in (
+                            "lastAttempt",
+                            "lastSuccess",
+                            "successfulSource",
+                            "lastError",
+                        )
+                    }
+                )
+            )
+        return
 
     if args.command == "import":
         if args.file == "-":

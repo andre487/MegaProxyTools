@@ -38,7 +38,7 @@ def profile(identifier, host=None, **fields):
 def portable(*profiles, active=None, subscription=None):
     return {
         "schema": "net.megaproxy487.config",
-        "version": 8,
+        "version": 9,
         "profiles": list(profiles),
         "activeProfileId": active,
         **({"subscription": subscription} if subscription is not None else {}),
@@ -92,11 +92,39 @@ class ConfigSync(unittest.TestCase):
 
         return result, request
 
+    def test_v9_projection_and_partial_merge(self):
+        current = megaproxy.config.project(
+            portable(profile("a", username="old", password="secret"))
+        )
+        incoming = portable(profile("a"), {"id": "future", "proxy": {"type": "FUTURE"}})
+        incoming["profiles"][0].pop("name")
+        incoming["browser"] = {"theme": 42}
+        incoming["profiles"][0]["android"] = {"version": 999}
+        result = megaproxy.config.merge(current, megaproxy.config.project(incoming))
+        self.assertEqual(result["profiles"][0]["name"], "a")
+        self.assertNotIn("username", result["profiles"][0]["proxy"])
+        self.assertNotIn("password", result["profiles"][0]["proxy"])
+        self.assertNotIn("browser", result)
+        incoming["profiles"][0]["proxy"].pop("port")
+        with self.assertRaises(ValueError):
+            megaproxy.config.project(incoming)
+
+    def test_forced_refresh_while_paused_preserves_null_selection(self):
+        self.config["subscription"]["enabled"] = False
+        self.config["activeProfileId"] = None
+        with mock.patch.object(
+            sync, "download", return_value=json.dumps(portable(profile("a")))
+        ) as request:
+            result = sync.sync_config(self.folder, self.config, force=True)
+        request.assert_called_once()
+        self.assertIsNone(result["activeProfileId"])
+        self.assertFalse(result["subscription"]["enabled"])
+
     def test_hourly_success_failure_and_clock_rollback(self):
         body = portable(profile("a"), profile("b"))
         result, request = self.refresh(body)
         request.assert_called_once()
-        self.assertEqual(result["profiles"][0]["proxy"]["password"], "proxy-secret")
+        self.assertNotIn("password", result["profiles"][0]["proxy"])
 
         for now in (10001, 13599, 9000):
             _, request = self.refresh(body, now)

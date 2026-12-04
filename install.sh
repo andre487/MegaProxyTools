@@ -77,7 +77,7 @@ if [ "$install_from_git" = 0 ]; then
     for name in __init__.py config.py sync.py locking.py cli.py diagnostics.py; do
         install -m 644 "lib/megaproxy-tools/megaproxy_tools/$name" "$prefix/lib/megaproxy-tools/megaproxy_tools/$name"
     done
-    for name in megaproxy-v8.schema.json android-v8.schema.json LICENSE schema-lock.json; do
+    for name in megaproxy-v9.schema.json LICENSE schema-lock.json; do
         install -m 644 "lib/megaproxy-tools/config-schema/$name" "$prefix/lib/megaproxy-tools/config-schema/$name"
     done
 fi

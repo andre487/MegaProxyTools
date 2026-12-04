@@ -246,7 +246,7 @@ class Commands(unittest.TestCase):
     def portable(self, *profiles, active=None):
         return {
             "schema": "net.megaproxy487.config",
-            "version": 8,
+            "version": 9,
             "profiles": list(profiles),
             "activeProfileId": active,
         }
@@ -297,7 +297,7 @@ class Commands(unittest.TestCase):
         config = json.loads(path.read_text(encoding="utf-8"))
         self.assertEqual([p["id"] for p in config["profiles"]], ["a", "b", "c"])
         self.assertEqual(config["activeProfileId"], "b")
-        self.assertEqual(config["profiles"][1]["proxy"]["password"], "other")
+        self.assertNotIn("password", config["profiles"][1]["proxy"])
         self.assertFalse(config["routing"]["bypassLocalNetworks"])
         self.assertEqual(self.import_text(incoming).returncode, 0)
         self.assertEqual(
@@ -344,7 +344,7 @@ class Commands(unittest.TestCase):
             self.import_text(self.portable(self.profile("b"), active="b")).returncode, 0
         )
         config = json.loads((self.config / "config.json").read_text(encoding="utf-8"))
-        self.assertEqual(config["activeProfileId"], "a")
+        self.assertIsNone(config["activeProfileId"])
 
     def test_invalid_import_preserves_config_and_hides_secrets(self):
         valid = self.portable(self.profile("a", username="u", password="secret"))
@@ -373,7 +373,7 @@ class Commands(unittest.TestCase):
                     "proxy": {"type": "HTTPS_JUMP", "host": "host", "port": 443},
                 }
             ),
-            {"schema": "other", "version": 8, "profiles": [self.profile("a")]},
+            {"schema": "other", "version": 9, "profiles": [self.profile("a")]},
             {
                 "schema": "dev.megaproxy.config",
                 "version": 1,
@@ -443,7 +443,7 @@ class Commands(unittest.TestCase):
             "socks5h://u%3Aname:p%2Bss@[2001:db8::1]:1080",
         )
 
-        for version in range(1, 8):
+        for version in range(1, 9):
             document["version"] = version
             self.assertNotEqual(self.import_text(document).returncode, 0)
 
@@ -461,7 +461,6 @@ class Commands(unittest.TestCase):
             ("routing", {"bypassLocalNetworks": "false"}),
             ("tls", {"fingerprint": "invalid"}),
             ("subscription", {"url": "http://example.com"}),
-            ("browser", {"theme": 42}),
         ):
             data = self.portable(self.profile("a"))
             data[field] = value

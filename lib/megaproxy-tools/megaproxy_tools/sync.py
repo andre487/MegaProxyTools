@@ -138,7 +138,7 @@ def snapshot(current: dict, incoming: dict, owned: set[str]) -> tuple[dict, list
     if any(i in previous and i not in owned for i in ids):
         raise ValueError("Subscription profile ID conflicts with a local profile")
 
-    selected = configuration.active_profile(current)["id"]
+    selected = current.get("activeProfileId")
     retained = {
         **current,
         "profiles": [
@@ -161,26 +161,28 @@ def snapshot(current: dict, incoming: dict, owned: set[str]) -> tuple[dict, list
     present = {p["id"] for p in result["profiles"]}
     result["activeProfileId"] = (
         selected
-        if selected in present
+        if selected is None or selected in present
         else incoming.get("activeProfileId") or incoming["profiles"][0]["id"]
     )
     configuration.validate(result)
-    configuration.profile_url(configuration.active_profile(result))
     return result, [p["id"] for p in incoming["profiles"]]
 
 
-def sync_config(folder: pathlib.Path, config: dict) -> dict:
+def sync_config(folder: pathlib.Path, config: dict, force=False) -> dict:
     settings = config.get("subscription")
 
-    if not settings or not settings.get("enabled", True):
+    if not settings or (not force and not settings.get("enabled", True)):
         return config
 
     try:
         state = load_state(folder, config)
         now = time.time()
         # Failed attempts count too; a clock moving backwards must not trigger repeated downloads.
-        if "lastAttempt" in state and now - state["lastAttempt"] < max(
-            3600, settings.get("intervalMinutes", 60) * 60
+        if (
+            not force
+            and "lastAttempt" in state
+            and now - state["lastAttempt"]
+            < max(3600, settings.get("intervalMinutes", 60) * 60)
         ):
             return config
 
