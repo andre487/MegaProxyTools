@@ -30,6 +30,7 @@ class Upgrade(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             prefix = pathlib.Path(temporary)
             for mode in ("copy", "git"):
+                windows = mock.Mock(return_value=7)
                 settings = {
                     "mode": mode,
                     "ref": "release-test",
@@ -48,9 +49,28 @@ class Upgrade(unittest.TestCase):
                     mock.patch.object(
                         upgrade.sp, "run", return_value=sp.CompletedProcess([], 7)
                     ) as execute,
+                    mock.patch.object(
+                        upgrade.runpy, "run_path", return_value={"run": windows}
+                    ) as load_windows,
                 ):
                     self.assertEqual(upgrade.run(prefix / "bin/proxy487ctl"), 7)
+                    if os.name == "nt":
+                        load_windows.assert_called_once_with(
+                            str(prefix / "win/remote_install.py")
+                        )
+                        windows.assert_called_once()
+                        self.assertEqual(
+                            windows.call_args.args[:3],
+                            (prefix, "release-test", mode == "git"),
+                        )
+                        self.assertEqual(
+                            windows.call_args.args[3]["PREFIX"], str(prefix)
+                        )
+                        execute.assert_not_called()
+                        download.assert_not_called()
+                        continue
                     args = execute.call_args
+                    load_windows.assert_not_called()
                     self.assertEqual(args.kwargs["env"]["PREFIX"], str(prefix))
                     self.assertEqual(
                         args.kwargs["env"]["INSTALL_FROM_GIT"],
