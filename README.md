@@ -15,9 +15,15 @@ Requires Python 3.10+, Bash, curl and tar on macOS or Linux. No Git, pip, virtua
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/andre487/MegaProxyTools/main/install.sh | bash
+```
+
+```sh
 proxy487ctl import /path/to/MegaProxy.json
 proxy487ctl list
 proxy487ctl choose
+```
+
+```sh
 proxy487 curl https://example.com
 noproxy487 curl https://example.com
 ```
@@ -53,10 +59,13 @@ First install **Python 3.10+** following the [official Python installation guide
 In PowerShell, download and execute the installer through Python:
 
 ```powershell
-$url = 'https://raw.githubusercontent.com/andre487/MegaProxyTools/main/win/remote_install.py'
-irm $url | python -
-# For a persistent Git checkout (requires Git):
-irm $url | python - --git
+irm 'https://raw.githubusercontent.com/andre487/MegaProxyTools/main/win/remote_install.py' | python -
+```
+
+For a persistent Git checkout (requires Git):
+
+```powershell
+irm 'https://raw.githubusercontent.com/andre487/MegaProxyTools/main/win/remote_install.py' | python - --git
 ```
 
 Alternatively, download the Python installer, then run it from cmd or PowerShell:
