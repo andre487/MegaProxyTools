@@ -11,6 +11,7 @@ sys.path.insert(
 )
 
 import megaproxy_tools as megaproxy
+import megaproxy_tools.upgrade as upgrade
 
 
 def main() -> int | None:
@@ -19,6 +20,7 @@ def main() -> int | None:
         "--no-config-sync", action="store_true", help="skip subscription refresh"
     )
     commands = parser.add_subparsers(dest="command", required=True)
+    commands.add_parser("upgrade", help="update using the recorded installation method")
     commands.add_parser("init", help="initialize the configuration directory")
     commands.add_parser("list", help="list profiles without credentials")
     commands.add_parser("refresh", help="refresh subscription now, even while paused")
@@ -56,6 +58,9 @@ def main() -> int | None:
         help="HTTP version preference (default: curl negotiation)",
     )
     args = parser.parse_args()
+    if args.command == "upgrade":
+        return upgrade.run(sys.argv[0])
+
     no_sync = args.no_config_sync
     folder = megaproxy.config.directory()
 

@@ -332,3 +332,10 @@ Keep it private with `chmod 600`.
 
 `proxy487ctl refresh` performs a manual subscription refresh even while paused.
 `proxy487ctl sync-status` shows local timestamps, successful source index and error status.
+
+Run `proxy487ctl upgrade` to repeat the recorded installation method in the same
+prefix and from the same branch/tag/commit. Managed Git installations retain their
+clean-checkout and fast-forward checks. Direct working-copy runs and installations
+linked to a developer checkout skip upgrades successfully without network access;
+update that checkout manually. Older installations without installation metadata
+must run the installer once before using `upgrade`. No proxy configuration is needed.

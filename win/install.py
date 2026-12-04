@@ -2,6 +2,7 @@
 
 import argparse
 import ctypes
+import json
 import os
 import shutil
 import subprocess as sp
@@ -53,6 +54,7 @@ def install(source, prefix, git=False, python_command="python"):
     scripts = source if git else prefix
     target = prefix / "bin"
     target.mkdir(parents=True, exist_ok=True)
+    escaped_prefix = str(prefix).replace("%", "%%")
     for name in COMMANDS:
         if not git:
             shutil.copy2(source / "bin" / name, target / name)
@@ -60,10 +62,21 @@ def install(source, prefix, git=False, python_command="python"):
         (target / (name + ".cmd")).write_text(
             "@echo off\nsetlocal DisableDelayedExpansion\n"
             "chcp 65001 >nul\n"
+            f'set "MEGAPROXY_TOOLS_PREFIX={escaped_prefix}"\n'
             f'{python_command} "{script}" %*\nexit /b %errorlevel%\n',
             encoding="utf-8",
             newline="\r\n",
         )
+    (prefix / "megaproxy-tools-install.json").write_text(
+        json.dumps(
+            {
+                "mode": "git" if git else "copy",
+                "ref": os.environ.get("MEGAPROXY_TOOLS_REF") or "main",
+                "source": str(source),
+            }
+        ),
+        encoding="utf-8",
+    )
     return target
 
 

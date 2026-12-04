@@ -74,7 +74,7 @@ prefix=$(cd "$prefix" && pwd -P)
 [ "$source_dir/bin" != "$(cd "$prefix/bin" && pwd -P)" ] || { printf 'Installation bin must differ from the source bin\n' >&2; exit 1; }
 if [ "$install_from_git" = 0 ]; then
     mkdir -p "$prefix/lib/megaproxy-tools/config-schema" "$prefix/lib/megaproxy-tools/megaproxy_tools"
-    for name in __init__.py config.py sync.py locking.py cli.py diagnostics.py; do
+    for name in __init__.py config.py sync.py locking.py cli.py diagnostics.py upgrade.py; do
         install -m 644 "lib/megaproxy-tools/megaproxy_tools/$name" "$prefix/lib/megaproxy-tools/megaproxy_tools/$name"
     done
     for name in megaproxy-v9.schema.json LICENSE schema-lock.json; do
@@ -91,4 +91,14 @@ for name in proxy487 noproxy487 proxy487ctl; do
         install -m 755 "bin/$name" "$target"
     fi
 done
+python3 - "$prefix" "$install_from_git" "${MEGAPROXY_TOOLS_REF:-main}" "$source_dir" <<'PYMETA'
+import json
+import pathlib
+import sys
+prefix, git, ref, source = sys.argv[1:]
+pathlib.Path(prefix, "megaproxy-tools-install.json").write_text(
+    json.dumps({"mode": "git" if git == "1" else "copy", "ref": ref, "source": source}),
+    encoding="utf-8",
+)
+PYMETA
 printf 'Installed to %s/bin; add this directory to PATH.\n' "$prefix"
