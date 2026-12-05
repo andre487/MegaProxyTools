@@ -74,9 +74,11 @@ prefix=$(cd "$prefix" && pwd -P)
 [ "$source_dir/bin" != "$(cd "$prefix/bin" && pwd -P)" ] || { printf 'Installation bin must differ from the source bin\n' >&2; exit 1; }
 if [ "$install_from_git" = 0 ]; then
     mkdir -p "$prefix/lib/megaproxy-tools/config-schema" "$prefix/lib/megaproxy-tools/megaproxy_tools"
-    for name in __init__.py config.py sync.py locking.py cli.py diagnostics.py upgrade.py; do
+    timestamp=$(python3 lib/megaproxy-tools/megaproxy_tools/version.py)
+    for name in __init__.py config.py sync.py locking.py cli.py diagnostics.py upgrade.py version.py; do
         install -m 644 "lib/megaproxy-tools/megaproxy_tools/$name" "$prefix/lib/megaproxy-tools/megaproxy_tools/$name"
     done
+    printf '%s\n' "$timestamp" > "$prefix/lib/megaproxy-tools/megaproxy_tools/COMMIT_TIMESTAMP"
     for name in megaproxy-v9.schema.json LICENSE schema-lock.json; do
         install -m 644 "lib/megaproxy-tools/config-schema/$name" "$prefix/lib/megaproxy-tools/config-schema/$name"
     done

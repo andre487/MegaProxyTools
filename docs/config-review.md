@@ -23,7 +23,7 @@ Reviewed against andre487/MegaProxyConfig commit
 - Child programs interpret proxy environment variables themselves. This client cannot
   enforce routing, IPv6 destination restrictions or protocol preferences in them.
 - There is no export command or application release version; requests currently send
-  `X-MegaProxy-Client: megaproxy_tools` and `X-MegaProxy-Version: 0+unreleased`.
+  `X-MegaProxy-Client: megaproxy_tools` and `X-MegaProxy-Version` containing the source commit’s Unix timestamp in seconds.
 
 No newer shared semantics were found here that require changing MegaProxyConfig.
 The previous omitted-proxy-password preservation policy contradicted the current
