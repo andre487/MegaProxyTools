@@ -12,6 +12,7 @@ import urllib.error
 import urllib.request
 
 from . import config as configuration
+from . import version
 from .locking import config_lock as config_lock
 
 
@@ -85,7 +86,7 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
 def download(url, settings):
     headers = {
         "X-MegaProxy-Client": "megaproxy_tools",
-        "X-MegaProxy-Version": "0+unreleased",
+        "X-MegaProxy-Version": version.commit_timestamp(),
         "Accept": "application/json, text/plain",
         "Accept-Encoding": "identity",
     }

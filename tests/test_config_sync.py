@@ -322,9 +322,14 @@ class ConfigSync(unittest.TestCase):
         opener = mock.Mock()
         opener.open.return_value = response
 
-        with mock.patch.object(
-            sync.urllib.request, "build_opener", return_value=opener
-        ) as build:
+        with (
+            mock.patch.object(
+                sync.version, "commit_timestamp", return_value="1700000000"
+            ),
+            mock.patch.object(
+                sync.urllib.request, "build_opener", return_value=opener
+            ) as build,
+        ):
             self.assertEqual(
                 sync.download(self.settings["url"], self.settings), '{"profiles":[]}'
             )
@@ -335,7 +340,7 @@ class ConfigSync(unittest.TestCase):
             "Basic " + base64.b64encode(b"reader:feed-secret").decode(),
         )
         self.assertEqual(request.get_header("X-megaproxy-client"), "megaproxy_tools")
-        self.assertEqual(request.get_header("X-megaproxy-version"), "0+unreleased")
+        self.assertEqual(request.get_header("X-megaproxy-version"), "1700000000")
         self.assertIsInstance(build.call_args.args[0], sync.NoRedirect)
         self.assertIsNone(
             build.call_args.args[0].redirect_request(

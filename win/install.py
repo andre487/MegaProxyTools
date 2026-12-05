@@ -4,6 +4,7 @@ import argparse
 import ctypes
 import json
 import os
+import runpy
 import shutil
 import subprocess as sp
 import sys
@@ -44,11 +45,16 @@ def install(source, prefix, git=False, python_command="python"):
         if Path(result.stdout.strip()).resolve() != source:
             raise ValueError("Git installation requires a repository checkout")
     else:
+        package = runtime / "megaproxy_tools"
+        timestamp = runpy.run_path(str(package / "version.py"))["commit_timestamp"]()
         shutil.copytree(
             runtime,
             prefix / "lib/megaproxy-tools",
             dirs_exist_ok=True,
             ignore=shutil.ignore_patterns("__pycache__", "*.pyc"),
+        )
+        (prefix / "lib/megaproxy-tools/megaproxy_tools/COMMIT_TIMESTAMP").write_text(
+            timestamp + "\n", encoding="ascii"
         )
         (prefix / "win").mkdir(parents=True, exist_ok=True)
         shutil.copy2(source / "win/remote_install.py", prefix / "win/remote_install.py")

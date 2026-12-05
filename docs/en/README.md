@@ -207,8 +207,7 @@ verification is mandatory; redirects are rejected. The primary and up to seven
 backups are tried in order, stopping after the first valid applied snapshot. Responses
 must be HTTP 200, UTF-8 and at most 1 MiB; compression is not requested or accepted.
 Requests use a 10-second socket timeout and a 20-second body budget checked between
-reads. Headers identify `X-MegaProxy-Client: megaproxy_tools` and the development
-application version `X-MegaProxy-Version: 0+unreleased`. Optional UTF-8 Basic Auth is
+reads. Headers identify `X-MegaProxy-Client: megaproxy_tools` and `X-MegaProxy-Version` (the source commit’s Unix timestamp in seconds). Optional UTF-8 Basic Auth is
 sent only as origin authentication, separately from proxy credentials.
 
 A refresh replaces subscription-owned profiles and removes owned profiles absent

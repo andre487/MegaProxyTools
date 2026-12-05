@@ -217,7 +217,7 @@ shutil.copyfile(os.environ['TEST_ARCHIVE'], sys.argv[sys.argv.index('-o') + 1])
                     ignore=shutil.ignore_patterns("__pycache__"),
                 )
 
-            for name in ("install.sh", ".gitignore"):
+            for name in ("install.sh", ".gitignore", ".gitattributes"):
                 shutil.copy2(ROOT / name, source / name)
 
             env = dict(
@@ -252,6 +252,13 @@ shutil.copyfile(os.environ['TEST_ARCHIVE'], sys.argv[sys.argv.index('-o') + 1])
 
             git("init", "-b", "main", str(source))
             commit()
+            stamp = git("-C", str(source), "log", "-1", "--format=%ct").stdout.strip()
+            package = pathlib.Path("lib/megaproxy-tools/megaproxy_tools")
+            archive = folder / "committed.tar"
+            git("-C", str(source), "archive", "-o", str(archive), "HEAD")
+            with tarfile.open(archive) as stream:
+                archived = stream.extractfile((package / "COMMIT_TIMESTAMP").as_posix())
+                self.assertEqual(archived.read().decode().strip(), stamp)
             bare = folder / "remote.git"
             git("clone", "--bare", str(source), str(bare))
             original = (source / "bin/noproxy487").read_text()
@@ -303,6 +310,9 @@ shutil.copyfile(os.environ['TEST_ARCHIVE'], sys.argv[sys.argv.index('-o') + 1])
                     capture_output=True,
                 )
                 self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(
+                    (prefix / package / "COMMIT_TIMESTAMP").read_text().strip(), stamp
+                )
                 self.assertFalse((prefix / "bin/noproxy487").is_symlink())
                 self.assertEqual((source / "bin/noproxy487").read_bytes(), before_copy)
                 (source / "bin/noproxy487").write_text(original)

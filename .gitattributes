@@ -1,2 +1,4 @@
 # Vendored schemas must retain the bytes recorded in schema-lock.json.
 lib/megaproxy-tools/config-schema/* text eol=lf
+
+lib/megaproxy-tools/megaproxy_tools/COMMIT_TIMESTAMP export-subst
