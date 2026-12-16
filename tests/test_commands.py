@@ -231,6 +231,90 @@ class Commands(unittest.TestCase):
         for args in (("unknown",), ("list", "extra"), ("choose", "1", "extra")):
             self.assertNotEqual(self.run_command("proxy487ctl", *args).returncode, 0)
 
+    def test_choose_name_precedence_and_explicit_selectors(self):
+        first = self.profile("first", username="user", password="secret")
+        first["name"] = "2"
+        second = self.profile("second")
+        second["name"] = "Work profile"
+        self.configure(first, second)
+        for selector, expected in (
+            (("2",), "first"),
+            (("-n", "Work profile"), "second"),
+            (("--profile-index", "1"), "first"),
+        ):
+            result = self.run_command("proxy487ctl", "choose", *selector)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn(f"[{json.dumps(expected)}]", result.stdout)
+            self.assertIn("HTTPS://", result.stdout)
+            self.assertNotIn("secret", result.stdout)
+            self.assertNotIn("user", result.stdout)
+        first["name"] = second["name"]
+        self.configure(first, second)
+        for selector in (("Work profile",), ("-n", "Work profile")):
+            result = self.run_command("proxy487ctl", "choose", *selector)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("--profile-name", result.stderr)
+            self.assertIn("--profile-index", result.stderr)
+        self.assertEqual(
+            self.run_command("proxy487ctl", "choose", "-i", "2").returncode, 0
+        )
+        for selector in (
+            ("-n", "Work profile", "-i", "2"),
+            ("1", "-i", "2"),
+            ("-i", "0"),
+            ("-i", "3"),
+        ):
+            self.assertNotEqual(
+                self.run_command("proxy487ctl", "choose", *selector).returncode, 0
+            )
+
+    def test_proxy_profile_options_preserve_child_arguments_and_selection(self):
+        first = self.profile("first", host="first.example")
+        second = self.profile("second", host="second.example")
+        second["name"] = "Work profile"
+        self.configure(first, second, active="first")
+        path = self.config / "config.json"
+        previous = path.read_bytes()
+        script = "import os,sys,json;print(json.dumps([os.environ['https_proxy'],sys.argv[1:]]))"
+        for selector in (
+            ("-n", "Work profile"),
+            ("--profile-name=Work profile",),
+            ("-i", "2"),
+            ("--no-config-sync", "--profile-index", "2"),
+            ("-i", "2", "--no-config-sync"),
+        ):
+            result = self.run_command(
+                "proxy487",
+                *selector,
+                sys.executable,
+                "-c",
+                script,
+                "-n",
+                "child",
+                "--profile-index",
+                "99",
+                "--no-config-sync",
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            proxy, arguments = json.loads(result.stdout)
+            self.assertEqual(proxy, "https://second.example:443")
+            self.assertEqual(
+                arguments, ["-n", "child", "--profile-index", "99", "--no-config-sync"]
+            )
+            self.assertEqual(path.read_bytes(), previous)
+        for selector in (
+            ("-n",),
+            ("-i", "invalid"),
+            ("-i", "0"),
+            ("-n", "missing"),
+            ("-n", "Work profile", "-i", "2"),
+        ):
+            result = self.run_command(
+                "proxy487", *selector, sys.executable, "-c", "print('executed')"
+            )
+            self.assertNotEqual(result.returncode, 0)
+            self.assertNotIn("executed", result.stdout)
+
     def import_text(self, data):
         text = data if isinstance(data, str) else json.dumps(data)
         return sp.run(

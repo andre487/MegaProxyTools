@@ -261,7 +261,8 @@ The wrapper cannot force a client that ignores proxy variables to use a proxy.
 case. It does not override application-specific files, OS settings, VPNs or transparent
 proxies. Arguments, signals and the child exit status are preserved through exec.
 The parent shell is unchanged. `proxy487ctl --help` and subcommand `--help` need no
-user configuration. `proxy487` recognizes only the leading `--no-config-sync` option;
+user configuration. `proxy487` recognizes `--no-config-sync`, `--profile-name` (`-n`) and
+`--profile-index` (`-i`) before COMMAND;
 initialization and help belong to `proxy487ctl`.
 
 A successful HTTPS request does not establish WebSocket support. Never paste proxy
@@ -336,3 +337,12 @@ clean-checkout and fast-forward checks. Direct working-copy runs and installatio
 linked to a developer checkout skip upgrades successfully without network access;
 update that checkout manually. Older installations without installation metadata
 must run the installer once before using `upgrade`. No proxy configuration is needed.
+
+Choose by exact name before interpreting a number, then by ID or hostname:
+`proxy487ctl choose "Work profile"`. Use `choose -n "Work profile"` or `choose -i 2`
+to select explicitly. Duplicate names require an index. Selection prints the proxy
+address, name and ID without credentials.
+
+`proxy487 -n "Work profile" curl https://example.com` or `proxy487 -i 2 COMMAND`
+selects a profile for that invocation without saving it. All proxy487 options must
+precede COMMAND; everything after COMMAND belongs to the child program.

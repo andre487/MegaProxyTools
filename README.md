@@ -146,3 +146,12 @@ clean-checkout and fast-forward checks. Direct working-copy runs and installatio
 linked to a developer checkout skip upgrades successfully without network access;
 update that checkout manually. Older installations without installation metadata
 must run the installer once before using `upgrade`. No proxy configuration is needed.
+
+Choose by exact name before interpreting a number, then by ID or hostname:
+`proxy487ctl choose "Work profile"`. Use `choose -n "Work profile"` or `choose -i 2`
+to select explicitly. Duplicate names require an index. Selection prints the proxy
+address, name and ID without credentials.
+
+`proxy487 -n "Work profile" curl https://example.com` or `proxy487 -i 2 COMMAND`
+selects a profile for that invocation without saving it. All proxy487 options must
+precede COMMAND; everything after COMMAND belongs to the child program.
