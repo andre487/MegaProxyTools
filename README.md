@@ -155,3 +155,9 @@ address, name and ID without credentials.
 `proxy487 -n "Work profile" curl https://example.com` or `proxy487 -i 2 COMMAND`
 selects a profile for that invocation without saving it. All proxy487 options must
 precede COMMAND; everything after COMMAND belongs to the child program.
+
+Run `proxy487ctl status` to show the current proxy without credentials and make one
+HTTPS request through it to Cloudflare. Output includes exit IP, country and total
+request time; failures return a nonzero exit code. Requires curl 8.4+ with support
+for the selected proxy transport. Status does not refresh subscriptions, test a
+direct route or run speed measurements.
