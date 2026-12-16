@@ -22,6 +22,9 @@ def main() -> int | None:
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("upgrade", help="update using the recorded installation method")
     commands.add_parser("init", help="initialize the configuration directory")
+    commands.add_parser(
+        "status", help="show current proxy and check Cloudflare connectivity"
+    )
     commands.add_parser("list", help="list profiles without credentials")
     commands.add_parser("refresh", help="refresh subscription now, even while paused")
     commands.add_parser("sync-status", help="show local subscription refresh status")
@@ -118,7 +121,9 @@ def main() -> int | None:
         )
         return
 
-    config = megaproxy.cli.command_config(folder, no_sync)
+    config = megaproxy.cli.command_config(folder, no_sync or args.command == "status")
+    if args.command == "status":
+        return megaproxy.diagnostics.status(megaproxy.config.active_profile(config))
     if args.command == "diagnose":
         return megaproxy.diagnostics.diagnose(
             megaproxy.config.active_profile(config),

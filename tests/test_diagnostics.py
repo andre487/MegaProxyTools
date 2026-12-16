@@ -49,6 +49,73 @@ class Diagnostics(unittest.TestCase):
         }
         self.proxy = megaproxy.config.profile_url(self.profile)
 
+    def test_status_single_cloudflare_probe_and_safe_output(self):
+        output = io.StringIO()
+        with (
+            contextlib.redirect_stdout(output),
+            mock.patch.object(
+                megaproxy.diagnostics, "curl_command", return_value="curl"
+            ),
+            mock.patch.object(
+                megaproxy.diagnostics,
+                "request",
+                return_value=(metrics(), b"ip=192.0.2.1\nloc=GB\n"),
+            ) as request,
+        ):
+            self.assertEqual(megaproxy.diagnostics.status(self.profile), 0)
+        request.assert_called_once_with(
+            "curl", self.proxy, megaproxy.diagnostics.TRACE_URL, "auto"
+        )
+        self.assertIn("Current proxy: HTTPS://proxy.example:443", output.getvalue())
+        self.assertIn("Cloudflare: OK", output.getvalue())
+        self.assertIn("192.0.2.1", output.getvalue())
+        self.assertNotIn("private-secret", output.getvalue())
+        self.assertNotIn("reader", output.getvalue())
+
+    def test_status_failure_and_invalid_trace(self):
+        for response in (
+            megaproxy.diagnostics.ProbeError("request timed out"),
+            (metrics(), b"HTML"),
+            (metrics(), b"ip=192.0.2.1\nloc=secret\n"),
+        ):
+            output = io.StringIO()
+            with (
+                contextlib.redirect_stdout(output),
+                mock.patch.object(
+                    megaproxy.diagnostics, "curl_command", return_value="curl"
+                ),
+                mock.patch.object(
+                    megaproxy.diagnostics,
+                    "request",
+                    side_effect=response if isinstance(response, Exception) else None,
+                    return_value=response,
+                ) as request,
+            ):
+                result = megaproxy.diagnostics.status(self.profile)
+            self.assertEqual(
+                result,
+                1 if isinstance(response, Exception) or response[1] == b"HTML" else 0,
+            )
+            self.assertNotIn("secret", output.getvalue())
+            request.assert_called_once()
+
+    def test_status_cli_does_not_sync_subscription(self):
+        namespace = runpy.run_path(str(ROOT / "bin/proxy487ctl"))
+        with (
+            mock.patch.object(sys, "argv", ["proxy487ctl", "status"]),
+            mock.patch.object(
+                megaproxy.cli,
+                "command_config",
+                return_value={"profiles": [self.profile]},
+            ) as load,
+            mock.patch.object(
+                megaproxy.diagnostics, "status", return_value=1
+            ) as status,
+        ):
+            self.assertEqual(namespace["main"](), 1)
+        self.assertTrue(load.call_args.args[1])
+        status.assert_called_once_with(self.profile)
+
     def test_request_hides_credentials_and_forces_route(self):
         calls = []
 

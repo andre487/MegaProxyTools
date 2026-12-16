@@ -11,6 +11,7 @@ import statistics
 import subprocess as sp
 import tempfile
 
+from . import cli
 from . import config as configuration
 
 TRACE_URL = "https://speed.cloudflare.com/cdn-cgi/trace"
@@ -444,3 +445,39 @@ def diagnose(
         return 130
 
     return 1 if failed else 0
+
+
+def status(profile: dict) -> int:
+    print("Current proxy: " + cli.profile_description(profile), flush=True)
+    try:
+        proxy = configuration.profile_url(profile)
+        executable = curl_command("auto", proxy)
+        metrics, body = request(executable, proxy, TRACE_URL, "auto")
+        trace = dict(
+            line.split("=", 1)
+            for line in body.decode("utf-8").splitlines()
+            if "=" in line
+        )
+        ip = parse_ip(trace.get("ip", ""))
+        if ip is None:
+            raise ProbeError("Cloudflare returned an invalid trace")
+        if proxy.startswith("https://") and number(metrics, "http_connect") != 200:
+            raise ProbeError("HTTPS proxy CONNECT was not confirmed")
+        country = parse_country(trace.get("loc", ""))
+        elapsed = number(metrics, "time_total") * 1000
+        print(
+            f"Cloudflare: OK; exit IP: {ip}; country: {country or 'unavailable'}; request: {elapsed:.0f} ms",
+            flush=True,
+        )
+        return 0
+    except (ValueError, UnicodeError) as error:
+        reason = (
+            "Cloudflare returned an invalid trace"
+            if isinstance(error, UnicodeError)
+            else str(error)
+        )
+        print("Cloudflare: FAILED; " + reason, flush=True)
+        return 1
+    except KeyboardInterrupt:
+        print("Status check interrupted", flush=True)
+        return 130

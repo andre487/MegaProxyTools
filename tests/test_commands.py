@@ -573,14 +573,34 @@ class Commands(unittest.TestCase):
 
         self.assertFalse((self.config / "config.json").exists())
 
+    def test_proxy_help_before_and_after_command(self):
+        for flag in ("--help", "-h"):
+            result = self.run_command("proxy487", flag)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn("--profile-name", result.stdout)
+            self.assertIn("--profile-index", result.stdout)
+            self.assertIn("--no-config-sync", result.stdout)
+        self.assertFalse((self.config / "config.json").exists())
+        self.configure(self.profile("local"))
+        result = self.run_command(
+            "proxy487",
+            sys.executable,
+            "-c",
+            "import sys; print(sys.argv[1:])",
+            "--help",
+            "-h",
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.strip(), "['--help', '-h']")
+
     def test_usage_missing_config_exit_and_arguments(self):
         for name in ("proxy487", "noproxy487", "proxy487ctl"):
             self.assertEqual(self.run_command(name).returncode, 2)
 
-        for name in ("noproxy487", "proxy487ctl"):
+        for name in ("proxy487", "noproxy487", "proxy487ctl"):
             self.assertEqual(self.run_command(name, "--help").returncode, 0)
 
-        for flag in ("--help", "--init", "--", "--no-config", "--unknown"):
+        for flag in ("--init", "--", "--no-config", "--unknown"):
             self.assertNotEqual(self.run_command("proxy487", flag).returncode, 0)
             self.assertFalse((self.config / "config.json").exists())
 

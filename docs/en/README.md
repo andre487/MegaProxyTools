@@ -263,7 +263,8 @@ proxies. Arguments, signals and the child exit status are preserved through exec
 The parent shell is unchanged. `proxy487ctl --help` and subcommand `--help` need no
 user configuration. `proxy487` recognizes `--no-config-sync`, `--profile-name` (`-n`) and
 `--profile-index` (`-i`) before COMMAND;
-initialization and help belong to `proxy487ctl`.
+help is available through `proxy487 --help` (`-h`) without configuration.
+Initialization belongs to `proxy487ctl`.
 
 A successful HTTPS request does not establish WebSocket support. Never paste proxy
 URLs or environment dumps into issues. Never replace `https://` with `http://` unless
@@ -346,3 +347,9 @@ address, name and ID without credentials.
 `proxy487 -n "Work profile" curl https://example.com` or `proxy487 -i 2 COMMAND`
 selects a profile for that invocation without saving it. All proxy487 options must
 precede COMMAND; everything after COMMAND belongs to the child program.
+
+Run `proxy487ctl status` to show the current proxy without credentials and make one
+HTTPS request through it to Cloudflare. Output includes exit IP, country and total
+request time; failures return a nonzero exit code. Requires curl 8.4+ with support
+for the selected proxy transport. Status does not refresh subscriptions, test a
+direct route or run speed measurements.
